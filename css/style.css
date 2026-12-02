@@ -296,6 +296,8 @@ svg.splat { width: 100%; height: 100%; overflow: visible; filter: url(#fSticker)
   background: #ffe4f0;
   transform: translateY(-1px);
 }
+.kg-parts i.typeable.recheck { animation: recheckBlink .4s steps(1) 6; }
+@keyframes recheckBlink { 0% { background: #e0002a; color: #fff; } 50% { background: var(--field); color: #e0002a; } }
 @keyframes typeablePulse {
   0%, 100% { border-color: var(--accent); }
   50% { border-color: #ff7ad9; background: rgba(255,122,217,0.15); }

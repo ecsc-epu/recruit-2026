@@ -938,6 +938,31 @@
       currentInputN = 0;
     };
 
+    // join every piece the player has (typed ones win over found ones), in order 1 → total
+    const assembleFlag = () => {
+      let filled = 0, flag = '';
+      for (let i = 1; i <= ctf.total; i++) {
+        const piece = readUserPart(i) || ctf.part(i) || picFallback(i) || '';
+        if (piece) filled++;
+        flag += piece;
+      }
+      return { flag, filled };
+    };
+    const typedAll = () => [...TYPEABLE_IDS].every((n) => !!readUserPart(n));
+    const typedList = [...TYPEABLE_IDS].map((n) => '#' + n).join(', ');
+    const recheckMsg = `Đủ cả 3 mảnh nhập tay (${typedList}) rồi mà flag vẫn chưa khớp! Kiểm tra kỹ lại từng mảnh nhé: chữ hoa/thường, số 0 với chữ o, số 1 với chữ l, dấu gạch dưới, dấu cách thừa…`;
+    // blink the typed boxes red so the player knows which ones to look at again
+    const flagTyped = () => {
+      TYPEABLE_IDS.forEach((n) => {
+        const el = parts.querySelector(`i[data-n="${n}"]`);
+        if (!el) return;
+        el.classList.remove('recheck');
+        void el.offsetWidth; // restart the animation
+        el.classList.add('recheck');
+        setTimeout(() => el.classList.remove('recheck'), 2400);
+      });
+    };
+
     const submitInputModal = () => {
       const n = currentInputN;
       if (!n) return closeInputModal();
@@ -948,8 +973,16 @@
         syncFoundStore(n, true);
         EPU.emit('ctf:update', n);
         paint();
-        ui.say(`Đã lưu mảnh #${n}/10: "${val}"`);
-        EPU.audio.sfx('ok');
+        const { flag, filled } = assembleFlag();
+        if (typedAll() && filled === ctf.total && !ctf.solved && !ctf.check(flag)) {
+          // all three typed boxes are filled and nothing else is missing, yet the flag doesn't verify
+          ui.say(`Đã lưu mảnh #${n}/10: "${val}". Nhưng mà… ${recheckMsg}`);
+          flagTyped();
+          EPU.audio.sfx('error');
+        } else {
+          ui.say(`Đã lưu mảnh #${n}/10: "${val}"`);
+          EPU.audio.sfx('ok');
+        }
       } else if (had) {
         try { localStorage.removeItem('epu.user_part.' + n); } catch (e) {}
         syncFoundStore(n, false);
@@ -989,15 +1022,7 @@
     const copyBtn = $('#kgCopyFlag');
     if (copyBtn) {
       copyBtn.addEventListener('click', () => {
-        const partsList = [];
-        let filledCount = 0;
-        for (let i = 1; i <= ctf.total; i++) {
-          const userVal = readUserPart(i);
-          const piece = userVal || ctf.part(i) || picFallback(i) || '';
-          if (piece) filledCount++;
-          partsList.push(piece);
-        }
-        const fullFlag = partsList.join('');
+        const { flag: fullFlag, filled: filledCount } = assembleFlag();
         if (!fullFlag.trim()) {
           ui.say('Sai rồi! Chưa có mảnh flag nào cả!');
           copyBtn.textContent = 'WRONG!';
@@ -1037,6 +1062,9 @@
             setTimeout(() => EPU.audio.sfx('error'), 60);
             if (filledCount < ctf.total) {
               ui.say(`Sai rồi! Mới ghép được ${filledCount}/${ctf.total} mảnh thôi, tìm đủ rồi thử lại nhé!`);
+            } else if (typedAll()) {
+              ui.say('Sai rồi! ' + recheckMsg);
+              flagTyped();
             } else {
               ui.say('Sai rồi! Flag chưa chính xác, hãy kiểm tra lại các mảnh nhé!');
             }
