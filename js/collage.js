@@ -973,16 +973,10 @@
         syncFoundStore(n, true);
         EPU.emit('ctf:update', n);
         paint();
-        const { flag, filled } = assembleFlag();
-        if (typedAll() && filled === ctf.total && !ctf.solved && !ctf.check(flag)) {
-          // all three typed boxes are filled and nothing else is missing, yet the flag doesn't verify
-          ui.say(`Đã lưu mảnh #${n}/10: "${val}". Nhưng mà… ${recheckMsg}`);
-          flagTyped();
-          EPU.audio.sfx('error');
-        } else {
-          ui.say(`Đã lưu mảnh #${n}/10: "${val}"`);
-          EPU.audio.sfx('ok');
-        }
+        // saving never lectures: once every piece is in, just point at CHECK (CHECK is what says "look again")
+        const ready = typedAll() && assembleFlag().filled === ctf.total && !ctf.solved;
+        ui.say(`Đã lưu mảnh #${n}/10: "${val}"` + (ready ? `. Bấm CHECK ${had ? 'thử lại ' : ''}xem nào!` : ''));
+        EPU.audio.sfx('ok');
       } else if (had) {
         try { localStorage.removeItem('epu.user_part.' + n); } catch (e) {}
         syncFoundStore(n, false);
