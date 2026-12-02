@@ -959,7 +959,8 @@
         el.classList.remove('recheck');
         void el.offsetWidth; // restart the animation
         el.classList.add('recheck');
-        setTimeout(() => el.classList.remove('recheck'), 2400);
+        clearTimeout(el._recheckT); // a second wrong CHECK restarts the blink instead of cutting it short
+        el._recheckT = setTimeout(() => el.classList.remove('recheck'), 2400);
       });
     };
 
